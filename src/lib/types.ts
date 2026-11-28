@@ -61,6 +61,8 @@ export interface Slot {
   label: string | null;
   energy: Energy;
   status: SlotStatus;
+  /** "Doing rn": end not known yet, closes when its session stops. */
+  is_open: boolean;
 }
 
 export interface Session {
@@ -72,6 +74,10 @@ export interface Session {
   ended_at: string | null;
   place: Place;
   source: SessionSource;
+  /** Set while paused (ended_at stays null). */
+  paused_at: string | null;
+  /** Total paused time from earlier pauses, excluded from logged minutes. */
+  paused_seconds: number;
 }
 
 export interface BlockProgress {

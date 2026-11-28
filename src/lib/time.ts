@@ -70,9 +70,12 @@ export function dayStartIso(date: string) {
   return parseDate(date).toISOString();
 }
 
-export function sessionMinutes(s: { started_at: string; ended_at: string | null }, now = Date.now()) {
-  const end = s.ended_at ? Date.parse(s.ended_at) : now;
-  return Math.max(0, (end - Date.parse(s.started_at)) / 60000);
+type Timed = { started_at: string; ended_at: string | null; paused_at?: string | null; paused_seconds?: number | null };
+
+/** Logged minutes of a session, excluding pauses. A paused session's clock is frozen at paused_at. */
+export function sessionMinutes(s: Timed, now = Date.now()) {
+  const end = s.ended_at ? Date.parse(s.ended_at) : s.paused_at ? Date.parse(s.paused_at) : now;
+  return Math.max(0, (end - Date.parse(s.started_at)) / 60000 - (s.paused_seconds ?? 0) / 60);
 }
 
 export function dayLabel(s: string, opts: Intl.DateTimeFormatOptions = { weekday: "long", day: "numeric", month: "short" }) {

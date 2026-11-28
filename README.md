@@ -9,6 +9,7 @@ You plan tomorrow the evening before. During the day the app just tells you what
 - **Blocks** are the big areas of your life (job search, learning, sport, social…). Each one has a weekly target in hours.
 - **Plan tomorrow** by picking a day type. Its template fills in the slots, and whichever block is furthest behind gets the first good slot.
 - **Now** shows the current slot, a timer and a quick capture. Feeling fried? One tap swaps you to an easy shallow task and the time still counts.
+- **Doing rn** starts something now with no end time. It shows on the schedule and ends when you press stop. Any timer can be **paused**, and paused time doesn't count.
 - **Review** at the end of the day: planned vs actual, one tap per slot, plus an optional mood and note.
 - **Week** shows hours per block against target, so you can see what's slipping.
 - **Streak**: a day counts if you did at least 15 min of job search plus one other session. Rest days (🧊) don't break it.
@@ -24,7 +25,7 @@ Next.js 16 · TypeScript · Tailwind v4 · Supabase (Postgres + auth) · Vercel 
 ## Run it locally
 
 1. Create a Supabase project.
-2. In the Supabase SQL editor, run `supabase/migrations/0001_init.sql`. It creates the tables, row-level security and the starter blocks, templates and tasks for every new user.
+2. In the Supabase SQL editor, run the files in `supabase/migrations/` in order (`0001_init.sql`, then `0002_…`). The first one creates the tables, row-level security and the starter blocks, templates and tasks for every new user.
 3. Copy the env file and fill in your Supabase URL and publishable key:
    ```bash
    cp .env.example .env.local
@@ -54,7 +55,8 @@ POST   /api/days/:date/plan            { template_id, place_default, is_freeze, 
 GET    /api/slots?from=&to=            POST /api/slots        PATCH|DELETE /api/slots/:id
 GET    /api/sessions?from=ISO&to=ISO   GET /api/sessions?running=1
 POST   /api/sessions                   start a timer, or log time (with ended_at)
-PATCH  /api/sessions/:id               { stop: true } or field updates
+PATCH  /api/sessions/:id               { stop: true } | { pause: true } | { resume: true } or field updates
+POST   /api/doing                      { date, start_min, block_id, task_id?, label?, place? }: open slot + timer
 POST   /api/fried                      swap to the top shallow task and start its timer
 GET    /api/stats/week?start=&tz=      block progress, furthest behind, day types, place
 GET    /api/stats/streak?tz=           streak, today's floor status, XP

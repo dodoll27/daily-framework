@@ -28,10 +28,10 @@ export const GET = route(async ({ supabase, req }) => {
   const since = new Date(Date.now() - 400 * 86400000).toISOString();
   const [blocksR, sessionsR, daysR, slotsR, totalR] = await Promise.all([
     supabase.from("blocks").select("id,is_floor"),
-    supabase.from("sessions").select("block_id,started_at,ended_at").gte("started_at", since),
+    supabase.from("sessions").select("block_id,started_at,ended_at,paused_at,paused_seconds").gte("started_at", since),
     supabase.from("days").select("date,is_freeze").eq("is_freeze", true),
     supabase.from("slots").select("date,block_id,status").in("status", ["honoured", "adjusted"]),
-    supabase.from("sessions").select("started_at,ended_at"),
+    supabase.from("sessions").select("started_at,ended_at,paused_at,paused_seconds"),
   ]);
   const floorIds = new Set((must(blocksR) as Pick<Block, "id" | "is_floor">[]).filter((b) => b.is_floor).map((b) => b.id));
   const freezes = new Set((must(daysR) as Pick<Day, "date">[]).map((d) => d.date));

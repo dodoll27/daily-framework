@@ -7,7 +7,7 @@ type PlanBody = { template_id?: string | null; place_default?: Place; is_freeze?
 
 /**
  * Save the plan for a day: day type + its slots.
- * Replaces slots that are still "planned"; slots already reviewed are kept.
+ * Replaces slots that are still "planned"; reviewed and open ("doing rn") slots are kept.
  */
 export const POST = route<P>(async ({ supabase, req, user }, { date }) => {
   requireDate(date);
@@ -27,7 +27,8 @@ export const POST = route<P>(async ({ supabase, req, user }, { date }) => {
     ).select().single(),
   );
 
-  must(await supabase.from("slots").delete().eq("date", date).eq("status", "planned"));
+  // A "doing rn" slot in progress is real time, not plan: keep it.
+  must(await supabase.from("slots").delete().eq("date", date).eq("status", "planned").eq("is_open", false));
 
   const rows = b.slots
     .filter((s) => s.end_min > s.start_min && s.block_id)
