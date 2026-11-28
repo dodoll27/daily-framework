@@ -1,3 +1,9 @@
+## Keep the docs up to date
+
+- `docs/PRODUCT.md` is the living product spec. **Every change that adds, removes or alters product behaviour must update it in the same change**: the relevant feature section, rules, seed data, roadmap, the "Last updated" date and a changelog row.
+- `docs/ADR.md` holds the architecture decisions. When a change makes a significant technical decision (new dependency, data model change, auth/infra choice, a trade-off someone will later wonder about), add a new numbered ADR. Never rewrite an accepted ADR; supersede it.
+- If an API route changes, update the REST API section in `README.md` too.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
