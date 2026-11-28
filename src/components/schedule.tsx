@@ -23,6 +23,11 @@ function range(slots: Pick<Slot, "start_min" | "end_min">[], pad = 60) {
   return [Math.max(0, Math.floor(lo / 60) * 60), Math.min(1440, Math.ceil(hi / 60) * 60)] as const;
 }
 
+/** Displayed end of a slot: an open ("doing rn") slot runs up to now while it's today. */
+function shownEnd(s: Slot, isToday: boolean, nowMin: number) {
+  return s.is_open && isToday ? Math.min(1440, Math.max(s.end_min, nowMin)) : s.end_min;
+}
+
 /** Local minutes-from-midnight of a session on `date`. */
 function sessionSpan(s: Session, date: string, nowMs: number) {
   const day0 = parseDate(date).getTime();
@@ -47,13 +52,14 @@ export function DaySchedule({ date, compact = false }: { date: string; compact?:
   const [adding, setAdding] = useState<SlotDraft | null>(null);
   const colRef = useRef<HTMLDivElement>(null);
 
-  const slots = preview ?? data?.slots ?? [];
-  const [lo, hi] = range(data?.slots ?? []);
   const isToday = date === localDate(now);
   const nowMin = minutesNow(now);
+  const slots = preview ?? data?.slots ?? [];
+  const [lo, hi] = range((data?.slots ?? []).map((s) => ({ ...s, end_min: shownEnd(s, isToday, nowMin) })));
 
   function onPointerDown(e: React.PointerEvent, s: Slot, mode: Drag["mode"]) {
     e.stopPropagation();
+    if (s.is_open) return; // its end is decided by the stop button
     (e.target as HTMLElement).setPointerCapture(e.pointerId);
     setDrag({ id: s.id, mode, y0: e.clientY, start0: s.start_min, end0: s.end_min, moved: false });
   }
@@ -138,8 +144,8 @@ export function DaySchedule({ date, compact = false }: { date: string; compact?:
 
         {slots.map((s) => (
           <SlotCard key={s.id} slot={s} block={bmap.get(s.block_id)} task={s.task_id ? tmap.get(s.task_id) : undefined}
-            top={(s.start_min - lo) * PX} height={(s.end_min - s.start_min) * PX} compact={compact}
-            dragging={drag?.id === s.id} active={isToday && nowMin >= s.start_min && nowMin < s.end_min}
+            top={(s.start_min - lo) * PX} height={(shownEnd(s, isToday, nowMin) - s.start_min) * PX} compact={compact}
+            dragging={drag?.id === s.id} active={isToday && (s.is_open || (nowMin >= s.start_min && nowMin < s.end_min))}
             onPointerDown={onPointerDown} />
         ))}
 
@@ -182,7 +188,7 @@ function SlotCard({
   const done = slot.status === "honoured" || slot.status === "adjusted";
   return (
     <div
-      className={`no-select absolute right-3 left-0 z-10 cursor-grab overflow-hidden border border-fg/20 border-l-[5px] px-2 py-1 text-sm transition-shadow active:cursor-grabbing ${dragging ? "z-30 shadow-[4px_4px_0_var(--fg)]" : "shadow-[1px_2px_0_rgba(29,27,24,0.12)]"} ${active ? "outline-2 outline-offset-2 outline-pink outline-dashed" : ""} ${slot.status === "skipped" ? "opacity-40 line-through" : ""}`}
+      className={`no-select absolute right-3 left-0 z-10 overflow-hidden ${slot.is_open ? "cursor-default border-b-0" : "cursor-grab"} border border-fg/20 border-l-[5px] px-2 py-1 text-sm transition-shadow active:cursor-grabbing ${dragging ? "z-30 shadow-[4px_4px_0_var(--fg)]" : "shadow-[1px_2px_0_rgba(29,27,24,0.12)]"} ${active ? "outline-2 outline-offset-2 outline-pink outline-dashed" : ""} ${slot.status === "skipped" ? "opacity-40 line-through" : ""}`}
       style={{
         top, height: Math.max(height - 2, 18), borderLeftColor: color,
         background: `linear-gradient(${tint(color, done ? 0.42 : 0.24)}, ${tint(color, done ? 0.42 : 0.24)}), var(--surface)`,
@@ -197,13 +203,13 @@ function SlotCard({
           {done && <span className="ml-1 text-xs text-ok">✓</span>}
         </span>
         <span className="shrink-0 font-mono text-[10px] text-muted tabular-nums">
-          {fmtMin(slot.start_min)}–{fmtMin(slot.end_min)}
+          {fmtMin(slot.start_min)}–{slot.is_open ? "now" : fmtMin(slot.end_min)}
         </span>
       </div>
       {(compact ? height > 50 : height > 36) && (
-        <div className="font-display truncate text-[15px] leading-tight">{slot.label || task?.title || `${fmtDuration(slot.end_min - slot.start_min)} on ${block?.name.toLowerCase()}`}</div>
+        <div className="font-display truncate text-[15px] leading-tight">{slot.label || task?.title || (slot.is_open ? `doing rn: ${block?.name.toLowerCase()}` : `${fmtDuration(slot.end_min - slot.start_min)} on ${block?.name.toLowerCase()}`)}</div>
       )}
-      <div className="absolute inset-x-0 bottom-0 h-2 cursor-ns-resize" onPointerDown={(e) => onPointerDown(e, slot, "resize")} />
+      {!slot.is_open && <div className="absolute inset-x-0 bottom-0 h-2 cursor-ns-resize" onPointerDown={(e) => onPointerDown(e, slot, "resize")} />}
     </div>
   );
 }
@@ -241,9 +247,11 @@ export function WeekSchedule({ start, onPick }: { start: string; onPick?: (date:
   const bmap = blockMap(blocks);
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(start, i)), [start]);
   if (!slots || !blocks) return <Spinner />;
-  const [lo, hi] = range(slots, 0);
-  const scale = 0.5;
   const today = localDate(now);
+  const nowMin = minutesNow(now);
+  const endOf = (s: Slot) => shownEnd(s, s.date === today, nowMin);
+  const [lo, hi] = range(slots.map((s) => ({ ...s, end_min: endOf(s) })), 0);
+  const scale = 0.5;
 
   return (
     <div className="grid grid-cols-7 gap-1">
@@ -258,8 +266,8 @@ export function WeekSchedule({ start, onPick }: { start: string; onPick?: (date:
             const b = bmap.get(s.block_id);
             return (
               <div key={s.id} className="absolute inset-x-0.5 overflow-hidden border border-fg/15 border-l-[3px] bg-surface px-0.5 font-mono text-[9px] leading-tight"
-                title={`${b?.name} ${fmtMin(s.start_min)}–${fmtMin(s.end_min)}`}
-                style={{ top: (s.start_min - lo) * scale, height: Math.max(4, (s.end_min - s.start_min) * scale - 1), backgroundImage: `linear-gradient(${tint(b?.color ?? "#888", 0.35)}, ${tint(b?.color ?? "#888", 0.35)})`, borderLeftColor: b?.color }}>
+                title={`${b?.name} ${fmtMin(s.start_min)}–${s.is_open ? "now" : fmtMin(s.end_min)}`}
+                style={{ top: (s.start_min - lo) * scale, height: Math.max(4, (endOf(s) - s.start_min) * scale - 1), backgroundImage: `linear-gradient(${tint(b?.color ?? "#888", 0.35)}, ${tint(b?.color ?? "#888", 0.35)})`, borderLeftColor: b?.color }}>
                 <span className="hidden sm:inline">{b?.name}</span>
               </div>
             );
