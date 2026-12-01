@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { unstable_rethrow } from "next/navigation";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
-import { SUPABASE_KEY, SUPABASE_URL, supabaseConfigured } from "./supabase/env";
+import { SUPABASE_KEY, SUPABASE_URL, cookieOptions, supabaseConfigured } from "./supabase/env";
 
 export class HttpError extends Error {
   constructor(public status: number, message: string) {
@@ -27,6 +27,7 @@ export function route<P = Record<string, string>>(
     try {
       if (!supabaseConfigured) throw new HttpError(503, "Supabase is not configured (see /setup)");
       const supabase = createServerClient(SUPABASE_URL, SUPABASE_KEY, {
+        cookieOptions,
         cookies: {
           getAll: () => req.cookies.getAll(),
           setAll: (toSet) => void pending.push(...toSet),

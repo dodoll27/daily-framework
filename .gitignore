@@ -43,3 +43,4 @@ next-env.d.ts
 PRODUCT.md
 ADR.md
 AGENTS.md
+!.env.docker.example
