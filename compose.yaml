@@ -8,6 +8,7 @@
 # First run:  node docker/gen-env.mjs && docker compose up --build
 # Reset DB:   docker compose down -v   (deletes the named volumes)
 # Demo login: demo@local.test / demo1234   (created by the seed job)
+# Dev mode:   npm run docker:dev   (hot reload — see compose.dev.yaml)
 name: daily-framework
 
 services:
@@ -129,6 +130,7 @@ services:
   app:
     build:
       context: .
+      target: runner                              # the production stage (dev overlay switches it)
       args:                                       # NEXT_PUBLIC_* are baked in at build time
         NEXT_PUBLIC_SUPABASE_URL: http://localhost:8000   # what the BROWSER uses
         NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${ANON_KEY}
