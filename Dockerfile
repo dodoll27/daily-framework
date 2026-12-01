@@ -16,6 +16,15 @@ ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL \
     NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
 
+# ---- Dev stage: `next dev` with hot reload (used by compose.dev.yaml only).
+# Reuses the deps layer; source is copied once, then kept in sync by Compose Watch.
+FROM deps AS dev
+WORKDIR /app
+COPY . .
+ENV NEXT_TELEMETRY_DISABLED=1
+EXPOSE 3000
+CMD ["npm", "run", "dev", "--", "--hostname", "0.0.0.0"]
+
 # ---- Stage 3: runner — the only stage that ships
 FROM node:22-slim AS runner
 WORKDIR /app

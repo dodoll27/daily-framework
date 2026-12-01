@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "docker:up": "docker compose up --build -d",
+    "docker:dev": "docker compose -f compose.yaml -f compose.dev.yaml up --build --watch"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

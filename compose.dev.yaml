@@ -1,0 +1,32 @@
+# Dev overlay — merged ON TOP of compose.yaml, only changes the app service.
+#
+#   npm run docker:dev
+#   = docker compose -f compose.yaml -f compose.dev.yaml up --build --watch
+#
+# Same db / auth / rest / gateway / seed; the app runs `next dev` instead of the
+# production build, and Compose Watch copies your edits into the container.
+services:
+  app:
+    build:
+      target: dev                                  # Dockerfile stage with `next dev`
+    environment:
+      # In dev, Next reads NEXT_PUBLIC_* when it compiles each page — at runtime,
+      # so plain env vars work here (in the prod image they had to be build args).
+      NEXT_PUBLIC_SUPABASE_URL: http://localhost:8000
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${ANON_KEY}
+    develop:
+      watch:
+        # edit code → file copied into the container → Next hot-reloads it
+        - action: sync
+          path: ./src
+          target: /app/src
+        - action: sync
+          path: ./public
+          target: /app/public
+        # config read only at startup → copy it AND restart the container
+        - action: sync+restart
+          path: ./next.config.ts
+          target: /app/next.config.ts
+        # dependencies changed → rebuild the image (npm ci runs again)
+        - action: rebuild
+          path: ./package-lock.json
