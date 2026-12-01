@@ -7,6 +7,7 @@
 #
 # First run:  node docker/gen-env.mjs && docker compose up --build
 # Reset DB:   docker compose down -v   (deletes the named volumes)
+# Demo login: demo@local.test / demo1234   (created by the seed job)
 name: daily-framework
 
 services:
@@ -110,6 +111,19 @@ services:
       - ./supabase/migrations:/migrations:ro
       - ./docker/migrate.sh:/migrate.sh:ro
     entrypoint: ["sh", "/migrate.sh"]
+    restart: "no"
+
+  # Dev-only one-off job: demo user + two weeks of sample history. Skips what exists.
+  seed:
+    image: postgres:17-alpine                     # small: psql + busybox wget
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./docker/seed:/seed:ro
+    entrypoint: ["sh", "/seed/seed.sh"]
     restart: "no"
 
   app:
