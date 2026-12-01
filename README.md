@@ -20,9 +20,40 @@ Mobile first, and you can install it as an app (PWA).
 
 ## Built with
 
-Next.js 16 · TypeScript · Tailwind v4 · Supabase (Postgres + auth) · Vercel · Claude
+Next.js 16 · TypeScript · Tailwind v4 · Supabase (Postgres + auth) · Docker · Vercel · Claude
 
 ## Run it locally
+
+### With Docker (recommended)
+
+You need Docker Desktop and Node. Nothing else: no Supabase account, no SQL to paste.
+
+```bash
+node docker/gen-env.mjs   # writes .env with local secrets (once)
+npm run docker:up         # builds and starts everything
+```
+
+Open http://localhost:3000 and log in as **demo@local.test** / **demo1234**. The demo account comes with two weeks of history, so the week view and the streak have something to show.
+
+This runs the whole stack on your machine: Postgres, Supabase Auth (GoTrue), PostgREST and a small gateway, plus the app. Migrations and the demo data are applied automatically on start.
+
+```
+browser ──► localhost:3000  app (Next.js)
+browser ──► localhost:8000  gateway ──► auth / rest ──► Postgres
+```
+
+| Command | What it does |
+|---|---|
+| `npm run docker:up` | Production build, in the background |
+| `npm run docker:dev` | Hot reload: edits in `src/` show up in about a second |
+| `docker compose down` | Stop everything (data is kept) |
+| `docker compose down -v` | Stop and **delete all local data** |
+
+If you regenerate `.env` (`node docker/gen-env.mjs --force`), also run `docker compose down -v` before starting again: the database keeps the passwords it was created with.
+
+The details are in `compose.yaml`, which starts with a map of the services.
+
+### With a hosted Supabase project
 
 1. Create a Supabase project.
 2. In the Supabase SQL editor, run the files in `supabase/migrations/` in order (`0001_init.sql`, then `0002_…`). The first one creates the tables, row-level security and the starter blocks, templates and tasks for every new user.
